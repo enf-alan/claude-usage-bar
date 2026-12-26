@@ -45,7 +45,12 @@ enum Settings {
         }
     }
 
-    // MARK: Which numbers the menu bar shows (7-day used always is)
+    // MARK: Which numbers the menu bar shows (an icon when none is)
+
+    static var showUsed: Bool {
+        get { d.object(forKey: "showUsed") as? Bool ?? true }
+        set { d.set(newValue, forKey: "showUsed") }
+    }
 
     static var showLeft: Bool {
         get { d.object(forKey: "showLeft") as? Bool ?? true }
@@ -55,6 +60,12 @@ enum Settings {
     static var showUsedToday: Bool {
         get { d.object(forKey: "showUsedToday") as? Bool ?? true }
         set { d.set(newValue, forKey: "showUsedToday") }
+    }
+
+    /// Off at first, so an update doesn't make the menu bar item wider.
+    static var showTotalLeft: Bool {
+        get { d.object(forKey: "showTotalLeft") as? Bool ?? false }
+        set { d.set(newValue, forKey: "showTotalLeft") }
     }
 
     // MARK: Claude.ai account (no cookies here: those stay in WebKit's store)

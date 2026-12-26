@@ -2,23 +2,25 @@
 
 A small macOS menu bar app that shows how much of your Claude 7-day quota you
 have used, how much is left for today if you spread the quota evenly over the days
-you work, and how much you have used today.
+you work, how much you have used today, and how much of the whole quota is left.
 
 EvenUsage is an independent project, not affiliated with or endorsed by Anthropic.
 It was called Alan's Claude Bar before version 0.6.0
 ([what changes for you](#coming-from-alans-claude-bar)).
 
 ```
-20% • 13% • 8%
+20% • 13% • 8% • 80%
 ```
 
 - **First number** (orange): 7-day quota used so far.
 - **Second number** (green): left for today, that is, allowed by today minus
   used. It turns red with a minus (`−3%`) when you are over today's allowance.
 - **Third number** (light blue): part of the 7-day quota used today, since midnight.
+- **Fourth number** (purple): total left, that is, 100% minus the 7-day quota used.
+  It is off at first.
 
-To hide the second or the third number, open the menu and switch it off under
-**Show in menu bar**.
+To show or hide a number, open the menu and click it under **Show in menu bar**.
+With all of them off, the menu bar shows a small equals sign instead.
 
 How much is allowed by today: with the default use days (Monday to Saturday)
 each use day adds 100 / 6 ≈ 16.7%. Unused budget carries over: if you use
@@ -29,7 +31,7 @@ Friday instead and each day adds 20%.
 Click the numbers to see a usage bar for each limit:
 
 - **Current session**: the 5-hour window.
-- **Current week (all models)**: the 7-day window, the menu bar's first number.
+- **Current week (all models)**: the 7-day window, "7-day used" in the menu bar.
 - **Current week (Fable)**: a model with its own weekly limit gets its own bar.
   The bar is there only while your plan has such a limit.
 
@@ -37,9 +39,9 @@ The thin tick on a bar marks how much of the window's time has passed: orange
 beyond the tick means you are using it faster than the time goes by. Under the
 bar is the time to the reset; hover over it for the exact time.
 
-Below the bars are today's allowance, what is left of it and what you used
-today, a **Use days** picker, **Show in menu bar**, Refresh, and Launch at login.
-The menu stays open while you change settings.
+Below the bars are today's allowance, what is left of it, what you used today and
+the total left, a **Use days** picker, **Show in menu bar**, Refresh, and Launch at
+login. The menu stays open while you change settings.
 
 ## Install
 
