@@ -108,6 +108,16 @@ private let wednesdayReset = local(23, 17)
     #expect(u.sevenDay?.utilization == nil)
 }
 
+@Test func totalLeftIsHundredMinusUsed() {
+    func left(_ used: Double?) -> Int? { UsageWindow(utilization: used, resetsAt: nil).left }
+    #expect(left(20) == 80)
+    #expect(left(19.6) == 80) // used shows as 20%
+    #expect(left(0) == 100)
+    #expect(left(100) == 0)
+    #expect(left(104) == 0)
+    #expect(left(nil) == nil)
+}
+
 @Test func remaining() {
     #expect(formatRemaining(2 * 86400 + 4 * 3600 + 59) == "2d 4h")
     #expect(formatRemaining(3600 + 12 * 60) == "1h 12m")

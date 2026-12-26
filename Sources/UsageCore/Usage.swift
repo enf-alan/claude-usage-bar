@@ -22,6 +22,12 @@ public struct UsageWindow: Decodable, Equatable, Sendable {
         self.utilization = utilization
         self.resetsAt = resetsAt
     }
+
+    /// What is left of the whole window, in whole percent. Used is rounded first, so the
+    /// two numbers shown add up to 100.
+    public var left: Int? {
+        utilization.map { max(0, 100 - Int($0.rounded())) }
+    }
 }
 
 /// A weekly limit that counts one model only, such as Fable.

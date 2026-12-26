@@ -139,10 +139,29 @@ final class StatusController: NSObject, NSMenuDelegate {
     // MARK: Title
 
     private func render() {
-        item.button?.attributedTitle = title()
+        let iconOnly = shownNumbers.isEmpty
+        item.button?.image = iconOnly ? Self.icon : nil
+        item.button?.imagePosition = iconOnly ? .imageOnly : .noImage
+        item.button?.attributedTitle = iconOnly ? NSAttributedString() : title()
         // No toolTip on the button: macOS shows it as a stray label over other apps
         // while the item is hidden in a full menu bar. The menu's header explains the numbers.
         buildMenu()
+    }
+
+    /// Shown when every number is switched off, so there is still something to click:
+    /// the equals sign of the app icon.
+    private static let icon: NSImage? = {
+        let image = NSImage(systemSymbolName: "equal", accessibilityDescription: "EvenUsage")?
+            .withSymbolConfiguration(.init(pointSize: 15, weight: .bold))
+        image?.isTemplate = true
+        return image
+    }()
+
+    /// The names of the numbers in the menu bar, in their order there.
+    private var shownNumbers: [String] {
+        [Settings.showUsed ? "7-day used" : nil, Settings.showLeft ? "left for today" : nil,
+         Settings.showUsedToday ? "used today" : nil, Settings.showTotalLeft ? "total left" : nil]
+            .compactMap { $0 }
     }
 
     private func title() -> NSAttributedString {
@@ -153,29 +172,27 @@ final class StatusController: NSObject, NSMenuDelegate {
             s.append(NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color]))
         }
 
-        guard let used = usage?.sevenDay?.utilization, let allowed = allowance else {
+        /// Adds a number, with a dot before it unless it is the first.
+        func number(_ text: String, _ color: NSColor) {
+            let color = isStale ? color.withAlphaComponent(0.45) : color
+            if s.length > 0 { add(" • ", color) }
+            add(text, color)
+        }
+
+        guard let week = usage?.sevenDay, let used = week.utilization, let allowed = allowance else {
             add(lastError == nil ? "…" : "–", .secondaryLabelColor)
             return s
         }
 
-        let left = allowed.left(used: used)
-        var color = NSColor.systemOrange
-        var leftColor = left < 0 ? NSColor.systemRed : NSColor.systemGreen
-        var todayColor = NSColor.systemCyan
-        if isStale {
-            color = color.withAlphaComponent(0.45)
-            leftColor = leftColor.withAlphaComponent(0.45)
-            todayColor = todayColor.withAlphaComponent(0.45)
-        }
-        add("\(Int(used.rounded()))%", color)
+        if Settings.showUsed { number("\(Int(used.rounded()))%", .systemOrange) }
         if Settings.showLeft {
-            add(" • ", leftColor)
-            add(left < 0 ? "−\(-left)%" : "\(left)%", leftColor)
+            let left = allowed.left(used: used)
+            number(left < 0 ? "−\(-left)%" : "\(left)%", left < 0 ? .systemRed : .systemGreen)
         }
         if Settings.showUsedToday, let dayUsage {
-            add(" • ", todayColor)
-            add("\(Int(dayUsage.percent(now: Date()).rounded()))%", todayColor)
+            number("\(Int(dayUsage.percent(now: Date()).rounded()))%", .systemCyan)
         }
+        if Settings.showTotalLeft, let left = week.left { number("\(left)%", .systemPurple) }
         return s
     }
 
@@ -196,9 +213,7 @@ final class StatusController: NSObject, NSMenuDelegate {
 
         let header = NSMenuItem(title: "EvenUsage \(Settings.appVersion)", action: nil, keyEquivalent: "")
         header.isEnabled = false
-        header.toolTip = "Menu bar: " + ["7-day used", Settings.showLeft ? "left for today" : nil,
-                                        Settings.showUsedToday ? "used today" : nil]
-            .compactMap { $0 }.joined(separator: " • ")
+        header.toolTip = "Menu bar: " + (shownNumbers.isEmpty ? "icon only" : shownNumbers.joined(separator: " • "))
         menu.add(header, "header")
         menu.add(.separator(), "bars")
 
@@ -234,6 +249,9 @@ final class StatusController: NSObject, NSMenuDelegate {
             if let today = dayUsage?.rolled(to: now) {
                 info("usedToday", "Used today: \(Int(today.percent(now: now).rounded()))%",
                      tip: "Part of the 7-day quota. Counted from the reading at \(Self.exact(today.since)).")
+            }
+            if let left = usage?.sevenDay?.left {
+                info("totalLeft", "Total left: \(left)%", tip: "100% minus 7-day used.")
             }
         }
 
@@ -283,10 +301,14 @@ final class StatusController: NSObject, NSMenuDelegate {
         let showItem = NSMenuItem(title: "Show in menu bar", action: nil, keyEquivalent: "")
         let showMenu = NSMenu()
         showMenu.autoenablesItems = false
+        showMenu.add(CheckRowView.item("7-day used", #selector(toggleShowUsed), target: self,
+                                       on: Settings.showUsed), "used")
         showMenu.add(CheckRowView.item("Left for today", #selector(toggleShowLeft), target: self,
                                        on: Settings.showLeft), "left")
         showMenu.add(CheckRowView.item("Used today", #selector(toggleShowUsedToday), target: self,
                                        on: Settings.showUsedToday), "usedToday")
+        showMenu.add(CheckRowView.item("Total left", #selector(toggleShowTotalLeft), target: self,
+                                       on: Settings.showTotalLeft), "totalLeft")
         showItem.submenu = showMenu
         menu.add(showItem, "show")
 
@@ -376,6 +398,11 @@ final class StatusController: NSObject, NSMenuDelegate {
         render()
     }
 
+    @objc private func toggleShowUsed() {
+        Settings.showUsed.toggle()
+        render()
+    }
+
     @objc private func toggleShowLeft() {
         Settings.showLeft.toggle()
         render()
@@ -383,6 +410,11 @@ final class StatusController: NSObject, NSMenuDelegate {
 
     @objc private func toggleShowUsedToday() {
         Settings.showUsedToday.toggle()
+        render()
+    }
+
+    @objc private func toggleShowTotalLeft() {
+        Settings.showTotalLeft.toggle()
         render()
     }
 
